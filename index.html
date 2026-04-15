@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Marium Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    input, button { width: 100%; padding: 12px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+
+<h2>🔥 Marium Tracker</h2>
+
+<input id="food" placeholder="chicken rice eggs..." />
+<button onclick="addFood()">Add Food</button>
+
+<input id="weight" placeholder="weight" />
+<button onclick="logWeight()">Log Weight</button>
+
+<button onclick="addWater()">+10oz Water</button>
+
+<h3 id="stats"></h3>
+
+<h3>History</h3>
+<div id="history"></div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("tracker")) || {
+  food: {},
+  weight: {},
+  water: {},
+};
+
+function today() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function save() {
+  localStorage.setItem("tracker", JSON.stringify(data));
+}
+
+function addFood() {
+  const f = document.getElementById("food").value;
+  if (!data.food[today()]) data.food[today()] = [];
+  data.food[today()].push(f);
+  save();
+  render();
+}
+
+function logWeight() {
+  const w = document.getElementById("weight").value;
+  data.weight[today()] = w;
+  save();
+  render();
+}
+
+function addWater() {
+  data.water[today()] = (data.water[today()] || 0) + 10;
+  save();
+  render();
+}
+
+function render() {
+  document.getElementById("stats").innerText =
+    "Water: " + (data.water[today()] || 0) + "oz";
+
+  let h = "";
+  Object.keys(data.food).reverse().forEach(d => {
+    h += "<p><b>" + d + "</b><br>" + data.food[d].join(", ") + "</p>";
+  });
+  document.getElementById("history").innerHTML = h;
+}
+
+render();
+</script>
+
+</body>
+</html>
