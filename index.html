@@ -4,72 +4,240 @@
   <title>Marium Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    body { font-family: Arial; padding: 20px; }
-    input, button { width: 100%; padding: 12px; margin: 10px 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont;
+      background: #f2f2f7;
+      padding: 15px;
+    }
+    h2 { margin-bottom: 10px; }
+
+    .card {
+      background: white;
+      padding: 15px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font-size: 16px;
+    }
+
+    button {
+      background: black;
+      color: white;
+      border: none;
+      font-weight: 600;
+    }
+
+    .bar {
+      height: 8px;
+      background: #eee;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .fill {
+      height: 100%;
+      background: black;
+    }
+
+    .foodItem {
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+
+    .small { color: gray; font-size: 12px; }
+
+    canvas {
+      width: 100%;
+      height: 200px;
+    }
   </style>
 </head>
+
 <body>
 
 <h2>🔥 Marium Tracker</h2>
 
-<input id="food" placeholder="chicken rice eggs..." />
-<button onclick="addFood()">Add Food</button>
+<div class="card">
+  <input id="food" placeholder="Food name" />
+  <input id="cal" placeholder="Calories" type="number"/>
+  <input id="protein" placeholder="Protein" type="number"/>
+  <input id="carbs" placeholder="Carbs" type="number"/>
+  <input id="fat" placeholder="Fat" type="number"/>
+  <button onclick="addFood()">Add Food</button>
+</div>
 
-<input id="weight" placeholder="weight" />
-<button onclick="logWeight()">Log Weight</button>
+<div class="card">
+  <input id="weight" placeholder="Weight" type="number"/>
+  <button onclick="logWeight()">Log Weight</button>
+  <button onclick="addWater()">+10oz Water</button>
+</div>
 
-<button onclick="addWater()">+10oz Water</button>
+<div class="card">
+  <h3>Today</h3>
 
-<h3 id="stats"></h3>
+  <div>Calories <span id="cals"></span></div>
+  <div class="bar"><div id="calsBar" class="fill"></div></div>
 
-<h3>History</h3>
-<div id="history"></div>
+  <div>Protein <span id="prot"></span></div>
+  <div class="bar"><div id="protBar" class="fill"></div></div>
+
+  <div>Carbs <span id="carb"></span></div>
+  <div class="bar"><div id="carbBar" class="fill"></div></div>
+
+  <div>Fat <span id="fatText"></span></div>
+  <div class="bar"><div id="fatBar" class="fill"></div></div>
+
+  <div>Water: <span id="water"></span></div>
+</div>
+
+<div class="card">
+  <h3>Today's Food</h3>
+  <div id="foodList"></div>
+</div>
+
+<div class="card">
+  <h3>Weight Progress</h3>
+  <canvas id="weightChart"></canvas>
+</div>
+
+<div class="card">
+  <h3>History</h3>
+  <div id="history"></div>
+</div>
 
 <script>
-let data = JSON.parse(localStorage.getItem("tracker")) || {
-  food: {},
-  weight: {},
-  water: {},
-};
+const goals = { calories:1400, protein:125, carbs:140, fat:45 };
 
 function today() {
   return new Date().toISOString().split("T")[0];
 }
 
+let data = JSON.parse(localStorage.getItem("tracker")) || {};
+
 function save() {
   localStorage.setItem("tracker", JSON.stringify(data));
 }
 
+function getDay() {
+  if (!data[today()]) {
+    data[today()] = {
+      foods: [],
+      totals: { calories:0, protein:0, carbs:0, fat:0 },
+      water: 0,
+      weight: null
+    };
+  }
+  return data[today()];
+}
+
 function addFood() {
-  const f = document.getElementById("food").value;
-  if (!data.food[today()]) data.food[today()] = [];
-  data.food[today()].push(f);
+  const day = getDay();
+
+  const item = {
+    name: food.value,
+    calories: +cal.value || 0,
+    protein: +protein.value || 0,
+    carbs: +carbs.value || 0,
+    fat: +fat.value || 0
+  };
+
+  day.foods.push(item);
+  day.totals.calories += item.calories;
+  day.totals.protein += item.protein;
+  day.totals.carbs += item.carbs;
+  day.totals.fat += item.fat;
+
   save();
   render();
 }
 
 function logWeight() {
-  const w = document.getElementById("weight").value;
-  data.weight[today()] = w;
+  getDay().weight = weight.value;
   save();
-  render();
+  drawChart();
 }
 
 function addWater() {
-  data.water[today()] = (data.water[today()] || 0) + 10;
+  getDay().water += 10;
   save();
   render();
 }
 
+function percent(val, goal) {
+  return Math.min((val/goal)*100, 100) + "%";
+}
+
 function render() {
-  document.getElementById("stats").innerText =
-    "Water: " + (data.water[today()] || 0) + "oz";
+  const d = getDay();
+
+  cals.innerText = d.totals.calories + "/" + goals.calories;
+  prot.innerText = d.totals.protein + "/" + goals.protein;
+  carb.innerText = d.totals.carbs + "/" + goals.carbs;
+  fatText.innerText = d.totals.fat + "/" + goals.fat;
+  water.innerText = d.water + "oz";
+
+  calsBar.style.width = percent(d.totals.calories, goals.calories);
+  protBar.style.width = percent(d.totals.protein, goals.protein);
+  carbBar.style.width = percent(d.totals.carbs, goals.carbs);
+  fatBar.style.width = percent(d.totals.fat, goals.fat);
+
+  let list = "";
+  d.foods.forEach(f => {
+    list += "<div class='foodItem'>" +
+      f.name +
+      "<div class='small'>" +
+      f.calories+" cal | "+f.protein+"p "+f.carbs+"c "+f.fat+"f" +
+      "</div></div>";
+  });
+  foodList.innerHTML = list;
 
   let h = "";
-  Object.keys(data.food).reverse().forEach(d => {
-    h += "<p><b>" + d + "</b><br>" + data.food[d].join(", ") + "</p>";
+  Object.keys(data).reverse().forEach(day => {
+    const d = data[day];
+    h += "<p><b>"+day+"</b><br>";
+    h += "Calories: "+d.totals.calories+"<br>";
+    h += "Protein: "+d.totals.protein+"<br>";
+    h += "Carbs: "+d.totals.carbs+"<br>";
+    h += "Fat: "+d.totals.fat+"<br>";
+    h += "Water: "+d.water+"oz<br>";
+    if(d.weight) h += "Weight: "+d.weight+"<br>";
+    h += "</p>";
   });
-  document.getElementById("history").innerHTML = h;
+  history.innerHTML = h;
+
+  drawChart();
+}
+
+function drawChart() {
+  const ctx = document.getElementById("weightChart").getContext("2d");
+  ctx.clearRect(0,0,300,200);
+
+  const entries = Object.entries(data).filter(d => d[1].weight);
+  if (entries.length < 2) return;
+
+  const weights = entries.map(e => parseFloat(e[1].weight));
+  const max = Math.max(...weights);
+  const min = Math.min(...weights);
+
+  entries.forEach((e, i) => {
+    const w = parseFloat(e[1].weight);
+    const x = (i/(entries.length-1))*300;
+    const y = 200 - ((w-min)/(max-min))180;
+
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,2Math.PI);
+    ctx.fill();
+  });
 }
 
 render();
