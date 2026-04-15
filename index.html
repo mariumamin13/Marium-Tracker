@@ -1,247 +1,273 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Marium Tracker</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont;
-      background: #f2f2f7;
-      padding: 15px;
-    }
-    h2 { margin-bottom: 10px; }
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
 
-    .card {
-      background: white;
-      padding: 15px;
-      border-radius: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    }
+export default function App() {
+  const [tab, setTab] = useState("today");
 
-    input, button {
-      width: 100%;
-      padding: 12px;
-      margin: 6px 0;
-      border-radius: 10px;
-      border: 1px solid #ddd;
-      font-size: 16px;
-    }
+  const [food, setFood] = useState("");
+  const [calories, setCalories] = useState("");
 
-    button {
-      background: black;
-      color: white;
-      border: none;
-      font-weight: 600;
-    }
-
-    .bar {
-      height: 8px;
-      background: #eee;
-      border-radius: 10px;
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-
-    .fill {
-      height: 100%;
-      background: black;
-    }
-
-    .foodItem {
-      padding: 8px 0;
-      border-bottom: 1px solid #eee;
-      font-size: 14px;
-    }
-
-    .small { color: gray; font-size: 12px; }
-
-    canvas {
-      width: 100%;
-      height: 200px;
-    }
-  </style>
-</head>
-
-<body>
-
-<h2>🔥 Marium Tracker</h2>
-
-<div class="card">
-  <input id="food" placeholder="Food name" />
-  <input id="cal" placeholder="Calories" type="number"/>
-  <input id="protein" placeholder="Protein" type="number"/>
-  <input id="carbs" placeholder="Carbs" type="number"/>
-  <input id="fat" placeholder="Fat" type="number"/>
-  <button onclick="addFood()">Add Food</button>
-</div>
-
-<div class="card">
-  <input id="weight" placeholder="Weight" type="number"/>
-  <button onclick="logWeight()">Log Weight</button>
-  <button onclick="addWater()">+10oz Water</button>
-</div>
-
-<div class="card">
-  <h3>Today</h3>
-
-  <div>Calories <span id="cals"></span></div>
-  <div class="bar"><div id="calsBar" class="fill"></div></div>
-
-  <div>Protein <span id="prot"></span></div>
-  <div class="bar"><div id="protBar" class="fill"></div></div>
-
-  <div>Carbs <span id="carb"></span></div>
-  <div class="bar"><div id="carbBar" class="fill"></div></div>
-
-  <div>Fat <span id="fatText"></span></div>
-  <div class="bar"><div id="fatBar" class="fill"></div></div>
-
-  <div>Water: <span id="water"></span></div>
-</div>
-
-<div class="card">
-  <h3>Today's Food</h3>
-  <div id="foodList"></div>
-</div>
-
-<div class="card">
-  <h3>Weight Progress</h3>
-  <canvas id="weightChart"></canvas>
-</div>
-
-<div class="card">
-  <h3>History</h3>
-  <div id="history"></div>
-</div>
-
-<script>
-const goals = { calories:1400, protein:125, carbs:140, fat:45 };
-
-function today() {
-  return new Date().toISOString().split("T")[0];
-}
-
-let data = JSON.parse(localStorage.getItem("tracker")) || {};
-
-function save() {
-  localStorage.setItem("tracker", JSON.stringify(data));
-}
-
-function getDay() {
-  if (!data[today()]) {
-    data[today()] = {
-      foods: [],
-      totals: { calories:0, protein:0, carbs:0, fat:0 },
-      water: 0,
-      weight: null
-    };
-  }
-  return data[today()];
-}
-
-function addFood() {
-  const day = getDay();
-
-  const item = {
-    name: food.value,
-    calories: +cal.value || 0,
-    protein: +protein.value || 0,
-    carbs: +carbs.value || 0,
-    fat: +fat.value || 0
+  const goals = {
+    calories: 1400,
+    protein: 125,
+    carbs: 140,
+    fat: 45,
   };
 
-  day.foods.push(item);
-  day.totals.calories += item.calories;
-  day.totals.protein += item.protein;
-  day.totals.carbs += item.carbs;
-  day.totals.fat += item.fat;
-
-  save();
-  render();
-}
-
-function logWeight() {
-  getDay().weight = weight.value;
-  save();
-  drawChart();
-}
-
-function addWater() {
-  getDay().water += 10;
-  save();
-  render();
-}
-
-function percent(val, goal) {
-  return Math.min((val/goal)*100, 100) + "%";
-}
-
-function render() {
-  const d = getDay();
-
-  cals.innerText = d.totals.calories + "/" + goals.calories;
-  prot.innerText = d.totals.protein + "/" + goals.protein;
-  carb.innerText = d.totals.carbs + "/" + goals.carbs;
-  fatText.innerText = d.totals.fat + "/" + goals.fat;
-  water.innerText = d.water + "oz";
-
-  calsBar.style.width = percent(d.totals.calories, goals.calories);
-  protBar.style.width = percent(d.totals.protein, goals.protein);
-  carbBar.style.width = percent(d.totals.carbs, goals.carbs);
-  fatBar.style.width = percent(d.totals.fat, goals.fat);
-
-  let list = "";
-  d.foods.forEach(f => {
-    list += "<div class='foodItem'>" +
-      f.name +
-      "<div class='small'>" +
-      f.calories+" cal | "+f.protein+"p "+f.carbs+"c "+f.fat+"f" +
-      "</div></div>";
+  const [totals, setTotals] = useState({
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
   });
-  foodList.innerHTML = list;
 
-  let h = "";
-  Object.keys(data).reverse().forEach(day => {
-    const d = data[day];
-    h += "<p><b>"+day+"</b><br>";
-    h += "Calories: "+d.totals.calories+"<br>";
-    h += "Protein: "+d.totals.protein+"<br>";
-    h += "Carbs: "+d.totals.carbs+"<br>";
-    h += "Fat: "+d.totals.fat+"<br>";
-    h += "Water: "+d.water+"oz<br>";
-    if(d.weight) h += "Weight: "+d.weight+"<br>";
-    h += "</p>";
-  });
-  history.innerHTML = h;
+  const addFood = () => {
+    if (!calories) return;
 
-  drawChart();
+    setTotals({
+      calories: totals.calories + Number(calories),
+      protein: totals.protein + 10,
+      carbs: totals.carbs + 10,
+      fat: totals.fat + 5,
+    });
+
+    setFood("");
+    setCalories("");
+  };
+
+  const ProgressBar = ({ value, goal }) => {
+    const percent = Math.min((value / goal) * 100, 100);
+
+    return (
+      <View style={{ marginBottom: 20 }}>
+        <View style={styles.progressBg}>
+          <View style={[styles.progressFill, { width: `${percent}%` }]} />
+        </View>
+        <Text style={styles.progressText}>
+          {value} / {goal}
+        </Text>
+      </View>
+    );
+  };
+
+  const TodayScreen = () => (
+    <ScrollView style={styles.screen}>
+      <Text style={styles.title}>macro.</Text>
+      <Text style={styles.subtitle}>your weight loss tracker</Text>
+
+      <Text style={styles.bigNumber}>{totals.calories}</Text>
+      <Text style={styles.remaining}>
+        {goals.calories - totals.calories} remaining
+      </Text>
+
+      <View style={styles.row}>
+        <View style={styles.circle}>
+          <Text style={styles.circleText}>{totals.protein}</Text>
+          <Text style={styles.circleLabel}>PROTEIN</Text>
+        </View>
+
+        <View style={styles.circle}>
+          <Text style={styles.circleText}>{totals.carbs}</Text>
+          <Text style={styles.circleLabel}>CARBS</Text>
+        </View>
+
+        <View style={styles.circle}>
+          <Text style={styles.circleText}>{totals.fat}</Text>
+          <Text style={styles.circleLabel}>FAT</Text>
+        </View>
+      </View>
+
+      <Text style={styles.section}>MACROS</Text>
+
+      <ProgressBar value={totals.protein} goal={goals.protein} />
+      <ProgressBar value={totals.carbs} goal={goals.carbs} />
+      <ProgressBar value={totals.fat} goal={goals.fat} />
+    </ScrollView>
+  );
+
+  const LogScreen = () => (
+    <View style={styles.screen}>
+      <Text style={styles.section}>Log Food</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Food name"
+        placeholderTextColor="#777"
+        value={food}
+        onChangeText={setFood}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Calories"
+        placeholderTextColor="#777"
+        keyboardType="numeric"
+        value={calories}
+        onChangeText={setCalories}
+      />
+
+      <TouchableOpacity style={styles.button} onPress={addFood}>
+        <Text style={styles.buttonText}>Add Food</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const ProgressScreen = () => (
+    <View style={styles.screen}>
+      <Text style={styles.section}>Progress</Text>
+      <Text style={{ color: "#aaa" }}>
+        (Next upgrade: weight chart + streaks 🔥)
+      </Text>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      {tab === "today" && <TodayScreen />}
+      {tab === "log" && <LogScreen />}
+      {tab === "progress" && <ProgressScreen />}
+
+      {/* Floating Button */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => setTab("log")}
+      >
+        <Text style={{ fontSize: 28, color: "white" }}>+</Text>
+      </TouchableOpacity>
+
+      {/* Bottom Tabs */}
+      <View style={styles.tabs}>
+        <TouchableOpacity onPress={() => setTab("today")}>
+          <Text style={tab === "today" ? styles.activeTab : styles.tab}>
+            Today
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => setTab("log")}>
+          <Text style={tab === "log" ? styles.activeTab : styles.tab}>
+            Log
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => setTab("progress")}>
+          <Text style={tab === "progress" ? styles.activeTab : styles.tab}>
+            Progress
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 }
 
-function drawChart() {
-  const ctx = document.getElementById("weightChart").getContext("2d");
-  ctx.clearRect(0,0,300,200);
-
-  const entries = Object.entries(data).filter(d => d[1].weight);
-  if (entries.length < 2) return;
-
-  const weights = entries.map(e => parseFloat(e[1].weight));
-  const max = Math.max(...weights);
-  const min = Math.min(...weights);
-
-  entries.forEach((e, i) => {
-    const w = parseFloat(e[1].weight);
-    const x = (i/(entries.length-1))*300;
-    const y = 200 - ((w-min)/(max-min))180;
-
-    ctx.beginPath();
-    ctx.arc(x,y,4,0,2Math.PI);
-    ctx.fill();
-  });
-}
-
-render();
-</script>
-
-</body>
-</html>
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0c0f1a",
+  },
+  screen: {
+    padding: 20,
+    marginTop: 40,
+  },
+  title: {
+    color: "white",
+    fontSize: 32,
+    fontWeight: "bold",
+  },
+  subtitle: {
+    color: "#aaa",
+    marginBottom: 20,
+  },
+  bigNumber: {
+    fontSize: 48,
+    color: "white",
+    marginTop: 10,
+  },
+  remaining: {
+    color: "#ff8c42",
+    marginBottom: 20,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginVertical: 20,
+  },
+  circle: {
+    alignItems: "center",
+  },
+  circleText: {
+    color: "white",
+    fontSize: 18,
+  },
+  circleLabel: {
+    color: "#888",
+    fontSize: 12,
+  },
+  section: {
+    color: "white",
+    fontSize: 18,
+    marginBottom: 10,
+  },
+  progressBg: {
+    height: 8,
+    backgroundColor: "#222",
+    borderRadius: 10,
+  },
+  progressFill: {
+    height: 8,
+    backgroundColor: "#ff8c42",
+    borderRadius: 10,
+  },
+  progressText: {
+    color: "#aaa",
+    marginTop: 5,
+  },
+  input: {
+    backgroundColor: "#1a1f2e",
+    color: "white",
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 15,
+  },
+  button: {
+    backgroundColor: "#ff8c42",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  buttonText: {
+    color: "white",
+    fontWeight: "bold",
+  },
+  tabs: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    padding: 15,
+    borderTopWidth: 1,
+    borderTopColor: "#222",
+  },
+  tab: {
+    color: "#777",
+  },
+  activeTab: {
+    color: "#ff8c42",
+    fontWeight: "bold",
+  },
+  fab: {
+    position: "absolute",
+    bottom: 70,
+    right: 20,
+    backgroundColor: "#ff8c42",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
